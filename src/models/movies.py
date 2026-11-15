@@ -1,4 +1,5 @@
 import datetime
+import decimal
 from enum import Enum
 from typing import Optional
 
@@ -11,7 +12,7 @@ from sqlalchemy import (
     Date,
     ForeignKey,
     Table,
-    Column,
+    Column, Integer,
 )
 from sqlalchemy.orm import mapped_column, Mapped, relationship
 from sqlalchemy import Enum as SQLAlchemyEnum
@@ -88,3 +89,24 @@ MoviesLanguagesModel = Table(
     ),
 )
 
+
+class MovieStatusEnum(str, Enum):
+    RELEASED = "Released"
+    POST_PRODUCTION = "Post Production"
+    IN_PRODUCTION = "In Production"
+
+
+class MoviesModel(Base):
+    __tablename__ = "movies"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    date: Mapped[datetime.datetime] = mapped_column(Date, nullable=False)
+    score: Mapped[float] = mapped_column(Float, nullable=False)
+    imdb: Mapped[float] = mapped_column(Float, nullable=False)
+    votes: Mapped[int] = mapped_column(Integer, nullable=False)
+    mate_score: Mapped[Optional[float]] = mapped_column(Float)
+    overview: Mapped[str] = mapped_column(Text, nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    budget: Mapped[float] = mapped_column(DECIMAL(15, 2), nullable=False)
+    revenue: Mapped[float] = mapped_column(Float, nullable=False)
