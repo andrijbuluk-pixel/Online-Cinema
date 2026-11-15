@@ -1,5 +1,4 @@
-import datetime
-import decimal
+import uuid
 from enum import Enum
 from typing import Optional
 
@@ -9,14 +8,11 @@ from sqlalchemy import (
     Text,
     DECIMAL,
     UniqueConstraint,
-    Date,
     ForeignKey,
     Table,
     Column, Integer,
 )
 from sqlalchemy.orm import mapped_column, Mapped, relationship
-from sqlalchemy import Enum as SQLAlchemyEnum
-
 from src.models.base import Base
 
 
@@ -25,14 +21,14 @@ MovieGenresModel = Table(
     Base.metadata,
     Column(
         "movie_id",
-        ForeignKey("movies_id", ondelete="CASCADE"),
+        ForeignKey("movies.id", ondelete="CASCADE"),
         primary_key=True,
         nullable=False
     ),
 
     Column(
         "genres_id",
-        ForeignKey("genres_id", ondelete="CASCADE"),
+        ForeignKey("genres.id", ondelete="CASCADE"),
         primary_key=True,
         nullable=False
     )
@@ -43,18 +39,19 @@ MovieDirectorsModel = Table(
     Base.metadata,
     Column(
         "movie_id",
-        ForeignKey("movies_id", ondelete="CASCADE"),
+        ForeignKey("movies.id", ondelete="CASCADE"),
         primary_key=True,
         nullable=False
     ),
 
     Column(
         "director_id",
-        ForeignKey("directors_id", ondelete="CASCADE"),
+        ForeignKey("directors.id", ondelete="CASCADE"),
         primary_key=True,
         nullable=False
     )
 )
+
 ActorsMoviesModel = Table(
     "actors_movies",
     Base.metadata,
@@ -72,23 +69,6 @@ ActorsMoviesModel = Table(
     ),
 )
 
-MoviesLanguagesModel = Table(
-    "movies_languages",
-    Base.metadata,
-    Column(
-        "movie_id",
-        ForeignKey("movies.id", ondelete="CASCADE"),
-        primary_key=True,
-        nullable=False,
-    ),
-    Column(
-        "language_id",
-        ForeignKey("languages.id", ondelete="CASCADE"),
-        primary_key=True,
-        nullable=False,
-    ),
-)
-
 
 class MovieStatusEnum(str, Enum):
     RELEASED = "Released"
@@ -96,17 +76,101 @@ class MovieStatusEnum(str, Enum):
     IN_PRODUCTION = "In Production"
 
 
-class MoviesModel(Base):
+class GenresModel(Base):
+    __tablename__ = "genres"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
+
+    movies: Mapped[list["MovieModel"]] = relationship(
+        "MovieModel", secondary=MovieGenresModel, back_populates="genres"
+    )
+
+    def __repr__(self):
+        return f"<Genres: {self.name}>"
+
+
+class DirectorsModel(Base):
+    __tablename__ = "directors"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
+
+    movies: Mapped[list["MovieModel"]] = relationship(
+        "MovieModel", secondary=MovieDirectorsModel, back_populates="directors"
+    )
+
+    def __repr__(self):
+        return f"<Directors: {self.name}>"
+
+
+class ActorsModel(Base):
+    __tablename__ = "actors"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
+
+    movies: Mapped[list["MovieModel"]] = relationship(
+        "MovieModel", secondary=ActorsMoviesModel, back_populates="actors"
+    )
+
+    def __repr__(self):
+        return f"<Actors: {self.name}>"
+
+
+class CertificationModel(Base):
+    __tablename__ = "certifications"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
+
+    movies: Mapped[list["MovieModel"]] = relationship(
+        "MovieModel", back_populates="certifications"
+    )
+
+    def __repr__(self):
+        return f"<Certification: {self.name}>"
+
+
+class MovieModel(Base):
     __tablename__ = "movies"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
-    date: Mapped[datetime.datetime] = mapped_column(Date, nullable=False)
-    score: Mapped[float] = mapped_column(Float, nullable=False)
+    uuid: Mapped[str] = mapped_column(String(100), unique=True, nullable=False, default=lambda: str(uuid.uuid4()))
+    year: Mapped[int] = mapped_column(Integer, nullable=False)
+    time: Mapped[int] = mapped_column(Integer, nullable=False)
     imdb: Mapped[float] = mapped_column(Float, nullable=False)
     votes: Mapped[int] = mapped_column(Integer, nullable=False)
-    mate_score: Mapped[Optional[float]] = mapped_column(Float)
-    overview: Mapped[str] = mapped_column(Text, nullable=False)
+    meta_score: Mapped[Optional[float]] = mapped_column(Float)
     description: Mapped[str] = mapped_column(Text, nullable=False)
-    budget: Mapped[float] = mapped_column(DECIMAL(15, 2), nullable=False)
-    revenue: Mapped[float] = mapped_column(Float, nullable=False)
+    price: Mapped[float] = mapped_column(DECIMAL(10, 2), nullable=False)
+    gross: Mapped[Optional[float]] = mapped_column(Float)
+
+    genres: Mapped[list[GenresModel]] = relationship(
+        "GenresModel", secondary=MovieGenresModel, back_populates="movies"
+    )
+
+    directors: Mapped[list[DirectorsModel]] = relationship(
+        "DirectorsModel", secondary=MovieDirectorsModel, back_populates="movies"
+    )
+
+    actors: Mapped[list[ActorsModel]] = relationship(
+        "ActorsModel", secondary=ActorsMoviesModel, back_populates="movies"
+    )
+
+    certification_id: Mapped[int] = mapped_column(
+        ForeignKey("certifications.id", ondelete="CASCADE"), nullable=False
+    )
+    certifications: Mapped[CertificationModel] = relationship(
+        "CertificationModel", back_populates="movies"
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "name", "year", "time"
+        ),
+    )
+
+    def __repr__(self):
+        return f"<Movie: {self.name}>"
