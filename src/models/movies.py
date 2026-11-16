@@ -1,6 +1,5 @@
 import uuid
 from datetime import datetime
-from enum import Enum
 from typing import Optional
 
 from sqlalchemy import (
@@ -72,12 +71,6 @@ ActorsMoviesModel = Table(
         nullable=False,
     ),
 )
-
-
-class MovieStatusEnum(str):
-    RELEASED = "Released"
-    POST_PRODUCTION = "Post Production"
-    IN_PRODUCTION = "In Production"
 
 
 class GenresModel(Base):
