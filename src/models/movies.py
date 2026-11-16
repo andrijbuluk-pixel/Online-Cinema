@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 from enum import Enum
 from typing import Optional
 
@@ -9,8 +10,11 @@ from sqlalchemy import (
     DECIMAL,
     UniqueConstraint,
     ForeignKey,
+    DateTime,
     Table,
-    Column, Integer,
+    Column,
+    Integer,
+    func,
 )
 from sqlalchemy.orm import mapped_column, Mapped, relationship
 from src.models.base import Base
@@ -70,7 +74,7 @@ ActorsMoviesModel = Table(
 )
 
 
-class MovieStatusEnum(str, Enum):
+class MovieStatusEnum(str):
     RELEASED = "Released"
     POST_PRODUCTION = "Post Production"
     IN_PRODUCTION = "In Production"
@@ -174,3 +178,56 @@ class MovieModel(Base):
 
     def __repr__(self):
         return f"<Movie: {self.name}>"
+
+
+class FavoriteModel(Base):
+    __tablename__ = "favorites"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    movie_id: Mapped[int] = mapped_column(
+        ForeignKey("movies.id", ondelete="CASCADE"), nullable=False
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id", "movie_id"
+        ),
+    )
+
+
+class MovieRatingModel(Base):
+    __tablename__ = "movie_ratings"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    rating: Mapped[int] = mapped_column(Integer(), nullable=False)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    movie_id: Mapped[int] = mapped_column(
+        ForeignKey("movies.id", ondelete="CASCADE"), nullable=False
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id", "movie_id"
+        ),
+    )
+
+
+class CommentModel(Base):
+    __tablename__ = "comments"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now() ,nullable=False
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    movie_id: Mapped[int] = mapped_column(
+        ForeignKey("movies.id", ondelete="CASCADE"), nullable=False
+    )
